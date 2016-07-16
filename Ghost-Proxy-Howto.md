@@ -43,7 +43,7 @@ docker exec -ti letsencrypt /opt/letsencrypt-gen.sh myblog.mydomain.com 0
 
   3. Remote template nginx
 
-If the cert generation was success, remote the template nginx.
+If the cert generation was success, remove the template nginx.
 
 ```
 docker stop nginx
