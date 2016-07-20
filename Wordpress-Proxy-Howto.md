@@ -75,7 +75,7 @@ docker rm -v nginx
 ```
 server {
         listen 80;
-        server_name hamster.sandrasweb.eu;
+        server_name myblog.mydomain.com;
 
         root /srv/www;
         index index.html index.htm;
@@ -98,10 +98,10 @@ server {
 # HTTPS - proxy for myblog
 server {
         listen 443 ssl;
-        server_name hamster.sandrasweb.eu;
+        server_name myblog.mydomain.com;
 
-        ssl_certificate /etc/nginx/ssl/live/hamster.sandrasweb.eu/fullchain.pem;
-        ssl_certificate_key /etc/nginx/ssl/live/hamster.sandrasweb.eu/privkey.pem;
+        ssl_certificate /etc/nginx/ssl/live/myblog.mydomain.com/fullchain.pem;
+        ssl_certificate_key /etc/nginx/ssl/live/myblog.mydomain.com/privkey.pem;
 #       ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
         proxy_buffering off;
 
