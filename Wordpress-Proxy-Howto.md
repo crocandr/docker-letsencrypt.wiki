@@ -59,7 +59,7 @@ docker run -tid --name=nginx -v /srv/nginx/web:/usr/share/nginx/html -p 80:80 ng
 docker exec -ti letsencrypt /opt/letsencrypt-gen.sh myblog.mydomain.com 0
 ```
 
-  3. Remote template nginx
+  3. Remove template nginx
 
 If the cert generation was success, remove the template nginx.
 
