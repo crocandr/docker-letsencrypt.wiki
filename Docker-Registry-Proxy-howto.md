@@ -1,0 +1,182 @@
+# Folders and connections
+
+  - letsencrypt:
+    - nginx's ssl
+    - nginx's web
+  - nginx:
+    - ssl
+    - web (for letsencrypt's temp files)
+    - config
+    - config-base (for the main nginx.conf file)
+  - registry:
+    - registry (docker image uploads)
+
+# Start Base containers
+
+## Registry
+
+I have choosed the official "registry" image from the docker hub.
+
+```
+docker run -tid --name=registry -v /srv/registry:/registry -e STORAGE_PATH=/registry registry
+```
+
+## Letsencrypt
+
+```
+docker run -tid --name=letsencrypt -v /srv/nginx/ssl:/etc/letsencrypt -v /srv/nginx/web:/srv/www croc/letsencrypt /opt/start.sh
+```
+
+# Start proxy
+
+## Create proxy SSL cert
+
+  1. start a template Nginx for first SSL generation
+
+```
+docker run -tid --name=nginx -v /srv/nginx/web:/usr/share/nginx/html -p 80:80 nginx
+```
+
+  2. Generate cert
+
+```
+docker exec -ti letsencrypt /opt/letsencrypt-gen.sh myregistry.mydomain.com 0
+```
+
+  3. Copy base NGINX config
+
+If the cert generation was success, you have to copy, the default Nginx main config for some fix.
+
+```
+mkdir /srv/nginx/config-base 
+docker cp nginx:/etc/nginx/nginx.conf /srv/nginx/config-base/nginx.conf
+```
+
+  4. Remove template nginx
+
+And you have to remove the template nginx container.
+
+```
+docker stop nginx
+docker rm -v nginx
+```
+
+## Proxy config
+
+You have to create the config file for the Nginx.
+
+`/srv/nginx/config/registry.conf`:
+
+```
+server {
+        listen 80;
+        server_name myregistry.mydomain.com;
+
+        root /srv/www;
+        index index.html index.htm;
+
+        # letsencrypt
+        location ~ /.well-known {
+                allow all;
+                root /srv/www/;
+        }
+
+        location /.well-know/ {
+                root /srv/www/;
+        }
+
+        location / {
+                return 301 https://$host$request_uri;
+        }
+}
+
+# HTTPS - proxy for myregistry
+server {
+        listen 443 ssl;
+        server_name myregistry.mydomain.com;
+
+        ssl_certificate /etc/nginx/ssl/live/myregistry.mydomain.com/fullchain.pem;
+        ssl_certificate_key /etc/nginx/ssl/live/myregistry.mydomain.com/privkey.pem;
+#       ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+        proxy_buffering off;
+
+        location / {
+#               proxy_set_header Host $host;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Forwarded-Host $host;
+                proxy_set_header X-Forwarded-Server $host;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-Proto "https";
+                proxy_pass http://mywpblog:80/;
+#               proxy_redirect default;
+        }
+}
+```
+
+## Main config fix for big file uploads
+
+You have to modify the main `nginx.conf`, because You have to permit the big file uploads. You have to add this line into the `http { ... }` section.
+
+vi `/srv/nginx/config-base/nginx.conf`:
+
+```
+http {
+...
+client_max_body_size 2048m;
+...
+}
+```
+
+
+## Start SSL proxy for Docker Registry
+
+```
+docker run -tid --name=nginx -v /srv/nginx/config:/etc/nginx/conf.d -v /srv/nginx/config-base/nginx.conf:/etc/nginx/nginx.conf -v /srv/nginx/ssl:/etc/nginx/ssl -v /srv/nginx/web:/srv/www --link registry:registrysrv -p 80:80 -p 443:443 nginx
+```
+
+
+# Usage
+
+## Select and/or Tag the image
+
+```
+docker tag croc/letsencrypt myregistry.mydomain.com/sandras/letsencrypt
+```
+
+## Push to the registry
+
+```
+docker push myregistry.mydomain.com/sandras/letsencrypt
+```
+
+## Search
+
+You can search a short word or a small string, etc...
+
+```
+root@docker:/tmp# docker search myregistry.mydomain.com/lets
+NAME                  DESCRIPTION   STARS     OFFICIAL   AUTOMATED
+sandras/letsencrypt                 0
+```
+
+## Pull
+
+You can search for a docker image, and I You got the name, You can download from the registry.
+
+```
+root@docker:/tmp# docker pull myregistry.mydomain.com/sandras/letsencrypt
+Using default tag: latest
+Pulling repository myregistry.mydomain.com/sandras/letsencrypt
+75e6c0ce20d5: Waiting
+7f4734de8e3d: Pulling fs layer
+6d31e1827ca8: Downloading 28.36 kB/34.37 kB
+89e9f76552fd: Download complete
+b159c847c5b9: Download complete
+c04892adacea: Pulling fs layer
+28c3a41294f8: Waiting
+...
+```
+
+
+Happy Dockering! :)
