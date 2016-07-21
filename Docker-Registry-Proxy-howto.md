@@ -31,19 +31,19 @@ docker run -tid --name=letsencrypt -v /srv/nginx/ssl:/etc/letsencrypt -v /srv/ng
 
 ## Create proxy SSL cert
 
-  1. start a template Nginx for first SSL generation
+  1.step: start a template Nginx for first SSL generation
 
 ```
 docker run -tid --name=nginx -v /srv/nginx/web:/usr/share/nginx/html -p 80:80 nginx
 ```
 
-  2. Generate cert
+  2.step: Generate cert
 
 ```
 docker exec -ti letsencrypt /opt/letsencrypt-gen.sh myregistry.mydomain.com 0
 ```
 
-  3. Copy base NGINX config
+  3.step: Copy base NGINX config
 
 If the cert generation was success, you have to copy, the default Nginx main config for some fix.
 
@@ -52,7 +52,7 @@ mkdir /srv/nginx/config-base
 docker cp nginx:/etc/nginx/nginx.conf /srv/nginx/config-base/nginx.conf
 ```
 
-  4. Remove template nginx
+  4.step: Remove template nginx
 
 And you have to remove the template nginx container.
 
