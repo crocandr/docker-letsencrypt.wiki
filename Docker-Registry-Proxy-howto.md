@@ -137,11 +137,7 @@ vi `/srv/nginx/config-base/nginx.conf`:
 ```
 http {
 ...
-    keepalive_timeout  300;
-
     client_max_body_size 2048m;
-
-    gzip  on;
 ...
 }
 ```
