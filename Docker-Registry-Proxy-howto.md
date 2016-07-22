@@ -21,6 +21,19 @@ I have choosed the official "registry" image from the docker hub.
 docker run -tid --name=registry -v /srv/registry:/registry -e STORAGE_PATH=/registry registry
 ```
 
+
+If you would like to running Registry version 2.x or higher use the TAG at the run command.
+https://hub.docker.com/r/library/registry/tags/
+
+Example:
+
+```
+docker run -tid --name=registry -v /srv/registry:/registry -e STORAGE_PATH=/registry registry:2.4.1
+```
+
+But do not forget! The search function doesn't work well in the 2.x version yet! (2016.07.22)
+I don't know why, but doesn't work :(
+
 ## Letsencrypt
 
 ```
@@ -110,20 +123,25 @@ server {
                 proxy_set_header X-Forwarded-Proto "https";
                 proxy_pass http://registrysrv:5000/;
 #               proxy_redirect default;
+                proxy_cache off;
         }
 }
 ```
 
 ## Main config fix for big file uploads
 
-You have to modify the main `nginx.conf`, because You have to permit the big file uploads. You have to add this line into the `http { ... }` section.
+You have to modify the main `nginx.conf`, because You have to permit the big file uploads and change some default parameters in the `http { ... }` section.
 
 vi `/srv/nginx/config-base/nginx.conf`:
 
 ```
 http {
 ...
-client_max_body_size 2048m;
+    keepalive_timeout  300;
+
+    client_max_body_size 2048m;
+
+    gzip  on;
 ...
 }
 ```
@@ -158,6 +176,13 @@ You can search a short word or a small string, etc...
 root@docker:/tmp# docker search myregistry.mydomain.com/lets
 NAME                  DESCRIPTION   STARS     OFFICIAL   AUTOMATED
 sandras/letsencrypt                 0
+```
+
+If You use Docker Registry 2.x version or higher, you hve to use `curl` for search yet (2016.07.22).
+
+```
+curl -X GET https://myregistry.mydomain.com/v2/_catalog
+{"repositories":["sandras/letsencrypt"]}
 ```
 
 ## Pull
