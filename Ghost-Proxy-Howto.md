@@ -29,21 +29,30 @@ docker run -tid --name=letsencrypt -v /srv/nginx/ssl:/etc/letsencrypt -v /srv/ng
 
 ## Create proxy SSL cert
 
-  1. start a template Nginx for first SSL generation
+  1.step: start a template Nginx for first SSL generation
 
 ```
 docker run -tid --name=nginx -v /srv/nginx/web:/usr/share/nginx/html -p 80:80 nginx
 ```
 
-  2. Generate cert
+  2.step: Generate cert
 
 ```
 docker exec -ti letsencrypt /opt/letsencrypt-gen.sh myblog.mydomain.com 0
 ```
 
-  3. Remove template nginx
+  3.step: Copy base NGINX config
 
-If the cert generation was success, remove the template nginx.
+If the cert generation was success, you have to copy, the default Nginx main config for some fix.
+
+```
+mkdir /srv/nginx/config-base 
+docker cp nginx:/etc/nginx/nginx.conf /srv/nginx/config-base/nginx.conf
+```
+
+  4.step: Remove template nginx
+
+And you have to remove the template nginx container.
 
 ```
 docker stop nginx
@@ -103,10 +112,24 @@ server {
 }
 ```
 
+## Main config fix for big file uploads
+
+You have to modify the main `nginx.conf`, because You have to permit the big file uploads and change some default parameters in the `http { ... }` section.
+
+vi `/srv/nginx/config-base/nginx.conf`:
+
+```
+http {
+...
+    client_max_body_size 500m;
+...
+}
+```
+
 ## Start SSL proxy for ghost
 
 ```
-docker run -tid --name=nginx -v /srv/nginx/config:/etc/nginx/conf.d -v /srv/nginx/ssl:/etc/nginx/ssl -v /srv/nginx/web:/srv/www --link myghost:myghostblog -p 80:80 -p 443:443 nginx
+docker run -tid --name=nginx -v /srv/nginx/config:/etc/nginx/conf.d -v /srv/nginx/config-base/nginx.conf:/etc/nginx/nginx.conf -v /srv/nginx/ssl:/etc/nginx/ssl -v /srv/nginx/web:/srv/www --link myghost:myghostblog -p 80:80 -p 443:443 nginx
 ```
 
 
