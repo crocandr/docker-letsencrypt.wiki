@@ -124,9 +124,47 @@ server {
                 proxy_pass http://registrysrv:5000/;
 #               proxy_redirect default;
                 proxy_cache off;
+
+                # auth
+                #auth_basic "Restricted Area";
+                #auth_basic_user_file "/etc/nginx/conf.d/auth.pwd";
         }
 }
 ```
+
+### Authentication
+
+If you would like to authenticate to the registry, You can enable the authentication in the `registry.conf` file with these two line:
+
+```
+...
+                # auth
+                auth_basic "Restricted Area";
+                auth_basic_user_file "/etc/nginx/conf.d/auth.pwd";
+...
+```
+
+But you have to create a password file with a `username:password` pair!
+
+Example (on the docker host):
+
+`/srv/nginx/config/auth.pwd` file:
+```
+test:$apr1$KMrjcwIX$sLCwzmJ3IG8CQp6siRA3H/
+```
+
+You can create content of the `auth.pwd` file with online htpasswd generator site, example:
+
+  - http://www.htaccesstools.com/htpasswd-generator/
+  - http://aspirine.org/htpasswd_en.html
+  - http://www.htpasswdgenerator.net/
+
+Or you can generate with `htpasswd` ot other commands:
+
+  - https://coderwall.com/p/zvvgna/create-htpasswd-file-for-nginx-without-apache
+  - http://www.tecmint.com/password-protect-web-directories-in-nginx/
+
+I recommend online sites. Easier, faster and simpler :)
 
 ## Main config fix for big file uploads
 
@@ -151,6 +189,14 @@ docker run -tid --name=nginx -v /srv/nginx/config:/etc/nginx/conf.d -v /srv/ngin
 
 
 # Usage
+
+## Login
+
+If you enabled authentication in your nginx config, you have to authenticate to the registy first.
+
+```
+docker login myregistry.mydomain.com
+```
 
 ## Select and/or Tag the image
 
