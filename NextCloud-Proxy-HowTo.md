@@ -1,10 +1,5 @@
 # NextCloud
 
-Containers and volumes:
-
-docker run -tid --name nextcloud -p 8888:80 -p 8443:443 -v config:/config -v data:/data linuxserver/nextcloud
-
-
 ## VER. A
 
 ### Docker-compose
