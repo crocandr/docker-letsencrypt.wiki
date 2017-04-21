@@ -124,6 +124,9 @@ server {
        proxy_pass https://nextcloud:443/;
     }
 
+    # upload - bigger file size than default
+    client_max_body_size 2048m;
+
 }
 ```
 
